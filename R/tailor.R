@@ -286,6 +286,9 @@ predict.tailor <- function(object, new_data, ...) {
 set_tailor_type <- function(object, y, call = caller_env()) {
   if (object$type != "unknown") {
     check_variable_type(y, object$type, "outcome", call = call)
+    if (identical(object$type, "binary") && length(levels(y)) > 2) {
+      object$type <- "multiclass"
+    }
     return(object)
   }
   if (is.factor(y)) {
