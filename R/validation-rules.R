@@ -1,4 +1,8 @@
 validate_order <- function(orderings, type, call = caller_env()) {
+  if (identical(type, "multiclass")) {
+    check_multiclass_compatibility(orderings, call)
+  }
+
   if (nrow(orderings) < 2) {
     return(invisible(orderings))
   }
@@ -133,4 +137,22 @@ update_type <- function(type, probabilities) {
     }
   }
   type
+}
+
+check_multiclass_compatibility <- function(orderings, call) {
+  if ("probability_threshold" %in% orderings$name) {
+    check_probability_threshold_type("multiclass", call = call)
+  }
+  invisible(orderings)
+}
+
+check_probability_threshold_type <- function(type, call = caller_env()) {
+  if (identical(type, "multiclass")) {
+    cli_abort(
+      "A {.field multiclass} tailor is incompatible with \\
+       {.fn adjust_probability_threshold}.",
+      call = call
+    )
+  }
+  invisible(type)
 }

@@ -81,3 +81,85 @@ test_that("required packages", {
 
   expect_equal(required_pkgs(tlr), "tailor")
 })
+
+test_that("adjust_probability_threshold() errors on multiclass data", {
+  skip_if_not_installed("modeldata")
+  data("hpc_cv", package = "modeldata")
+
+  tlr <- tailor() |> adjust_probability_threshold(0.8)
+
+  expect_snapshot(
+    error = TRUE,
+    fit(
+      tlr,
+      .data = hpc_cv,
+      outcome = obs,
+      estimate = pred,
+      probabilities = c(VF, F, M, L)
+    )
+  )
+
+  # multiclass outcome even if only 2 probability columns are supplied
+  expect_snapshot(
+    error = TRUE,
+    fit(
+      tlr,
+      .data = hpc_cv,
+      outcome = obs,
+      estimate = pred,
+      probabilities = c(VF, F)
+    )
+  )
+
+  # binary outcome/probabilities but multiclass estimate at predict() time
+  data("two_class_example", package = "modeldata")
+  tlr_fit <- fit(
+    tlr,
+    two_class_example,
+    outcome = truth,
+    estimate = predicted,
+    probabilities = c(Class1, Class2)
+  )
+  bad_new_data <- two_class_example
+  bad_new_data$predicted <- factor(
+    bad_new_data$predicted,
+    levels = c("Class1", "Class2", "Class3")
+  )
+  expect_snapshot(
+    error = TRUE,
+    predict(tlr_fit, bad_new_data)
+  )
+})
+
+test_that("adjust_probability_threshold() errors when appended to multiclass tailor", {
+  skip_if_not_installed("probably")
+  skip_if_not_installed("modeldata")
+  data("hpc_cv", package = "modeldata")
+
+  expect_snapshot(
+    error = TRUE,
+    tailor() |>
+      adjust_probability_calibration("none") |>
+      adjust_probability_threshold(0.8) |>
+      fit(
+        .data = hpc_cv,
+        outcome = obs,
+        estimate = pred,
+        probabilities = c(VF, F, M, L)
+      )
+  )
+
+  tlr_mlt <- tailor() |>
+    adjust_probability_calibration("none") |>
+    fit(
+      .data = hpc_cv,
+      outcome = obs,
+      estimate = pred,
+      probabilities = c(VF, F, M, L)
+    )
+
+  expect_snapshot(
+    error = TRUE,
+    tlr_mlt |> adjust_probability_threshold(0.8)
+  )
+})

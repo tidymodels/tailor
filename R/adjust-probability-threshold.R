@@ -86,6 +86,8 @@ print.probability_threshold <- function(x, ...) {
 
 #' @export
 fit.probability_threshold <- function(object, data, tailor = NULL, ...) {
+  check_probability_threshold_type(tailor$type)
+
   new_adjustment(
     class(object),
     inputs = object$inputs,
@@ -102,6 +104,13 @@ predict.probability_threshold <- function(object, new_data, tailor, ...) {
   est_nm <- tailor$columns$estimate
   prob_nm <- tailor$columns$probabilities[1]
   lvls <- levels(new_data[[est_nm]])
+  if (length(lvls) != 2) {
+    cli_abort(
+      "{.fn adjust_probability_threshold} requires a binary \\
+       {.arg estimate} with 2 factor levels, not {length(lvls)}.",
+      call = caller_env()
+    )
+  }
 
   new_data[[est_nm]] <-
     ifelse(new_data[[prob_nm]] >= object$arguments$threshold, lvls[1], lvls[2])
